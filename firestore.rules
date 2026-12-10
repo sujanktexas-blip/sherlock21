@@ -1,0 +1,226 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+        (request.auth.token.email == 'srujanbunny65@gmail.com' &&
+          request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidShortString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalMap(data, field) {
+      return !(field in data) || data[field] == null || data[field] is map;
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] == null || data[field] is bool;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidShortString(data.displayName, 1, 100) &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'photoURL', 500) &&
+        data.role in ['user', 'admin'] &&
+        isValidShortString(data.createdAt, 10, 64) &&
+        isValidShortString(data.updatedAt, 10, 64);
+    }
+
+    function isValidUserReport(data, userId, reportId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'kind', 'status', 'title', 'description', 'occurredAt', 'location', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'kind', 'status', 'title', 'description',
+          'occurredAt', 'location', 'photoUrl', 'photoAlt', 'contact', 'intake', 'createdAt'
+        ]) &&
+        data.id == reportId &&
+        data.ownerUid == userId &&
+        isValidShortString(data.id, 2, 80) &&
+        data.kind in ['lost', 'found'] &&
+        data.status in ['open', 'matched', 'closed'] &&
+        isValidShortString(data.title, 1, 140) &&
+        isValidShortString(data.description, 1, 900) &&
+        isValidShortString(data.occurredAt, 10, 64) &&
+        isValidShortString(data.createdAt, 10, 64) &&
+        data.location is map &&
+        isOptionalString(data, 'photoUrl', 240000) &&
+        isOptionalString(data, 'photoAlt', 200) &&
+        isOptionalMap(data, 'contact') &&
+        isOptionalMap(data, 'intake');
+    }
+
+    function isValidUserCase(data, userId, caseId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'caseNumber', 'status', 'lostReport', 'foundReport', 'match', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'caseNumber', 'status',
+          'lostReport', 'foundReport', 'match', 'verification', 'handover', 'updatedAt'
+        ]) &&
+        data.id == caseId &&
+        data.ownerUid == userId &&
+        isValidShortString(data.id, 2, 80) &&
+        isValidShortString(data.caseNumber, 2, 40) &&
+        data.status in ['REPORTED', 'CANDIDATES_FOUND', 'VERIFYING', 'VERIFIED', 'HANDOVER', 'CLOSED', 'LOCKED', 'ESCALATED', 'REJECTED'] &&
+        data.lostReport is map &&
+        data.foundReport is map &&
+        data.match is map &&
+        isOptionalMap(data, 'verification') &&
+        isOptionalMap(data, 'handover') &&
+        isValidShortString(data.updatedAt, 10, 64);
+    }
+
+    function isValidUserNotification(data, userId, notificationId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'caseId', 'recipient', 'title', 'body', 'createdAt', 'read', 'includesContact']) &&
+        data.keys().hasOnly(['id', 'ownerUid', 'caseId', 'recipient', 'title', 'body', 'createdAt', 'read', 'includesContact']) &&
+        data.id == notificationId &&
+        data.ownerUid == userId &&
+        isValidShortString(data.id, 2, 80) &&
+        isValidShortString(data.caseId, 1, 80) &&
+        data.recipient in ['owner', 'finder', 'both'] &&
+        isValidShortString(data.title, 1, 160) &&
+        isValidShortString(data.body, 1, 800) &&
+        isValidShortString(data.createdAt, 10, 64) &&
+        data.read is bool &&
+        data.includesContact is bool;
+    }
+
+    function isValidTimelineEvent(data, userId, eventId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'caseId', 'agent', 'action', 'reasoning', 'timestamp', 'tone']) &&
+        data.keys().hasOnly(['id', 'ownerUid', 'caseId', 'agent', 'action', 'reasoning', 'scoreLabel', 'timestamp', 'tone', 'offlineFallback']) &&
+        data.id == eventId &&
+        data.ownerUid == userId &&
+        isValidShortString(data.id, 2, 80) &&
+        isValidShortString(data.caseId, 1, 80) &&
+        isValidShortString(data.agent, 2, 40) &&
+        isValidShortString(data.action, 2, 160) &&
+        isValidShortString(data.reasoning, 2, 800) &&
+        isValidShortString(data.timestamp, 10, 64) &&
+        data.tone in ['neutral', 'success', 'warning', 'danger'] &&
+        isOptionalString(data, 'scoreLabel', 60) &&
+        isOptionalBool(data, 'offlineFallback');
+    }
+
+    function isValidPublicFoundItem(data, itemId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'status', 'title', 'description', 'category',
+          'locationName', 'approxLat', 'approxLng', 'occurredAt', 'hiddenDetailsCount', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'authorUid', 'status', 'title', 'description', 'category',
+          'brand', 'color', 'locationName', 'approxLat', 'approxLng',
+          'occurredAt', 'photoUrl', 'photoAlt', 'hiddenDetailsCount', 'createdAt'
+        ]) &&
+        data.id == itemId &&
+        isValidShortString(data.id, 2, 80) &&
+        isValidShortString(data.authorUid, 1, 128) &&
+        data.status in ['open', 'matched', 'closed'] &&
+        isValidShortString(data.title, 1, 140) &&
+        isValidShortString(data.description, 1, 900) &&
+        data.category in ['phone', 'wallet', 'keys', 'bag', 'umbrella', 'headphones', 'other'] &&
+        isOptionalString(data, 'brand', 80) &&
+        isOptionalString(data, 'color', 60) &&
+        isValidShortString(data.locationName, 1, 140) &&
+        data.approxLat is number && data.approxLat >= -90 && data.approxLat <= 90 &&
+        data.approxLng is number && data.approxLng >= -180 && data.approxLng <= 180 &&
+        isValidShortString(data.occurredAt, 10, 64) &&
+        isOptionalString(data, 'photoUrl', 240000) &&
+        isOptionalString(data, 'photoAlt', 200) &&
+        data.hiddenDetailsCount is int && data.hiddenDetailsCount >= 0 && data.hiddenDetailsCount <= 20 &&
+        isValidShortString(data.createdAt, 10, 64);
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidUserProfile(request.resource.data, uid) &&
+        ((isOwner(uid) && request.resource.data.role == 'user') || isAdmin());
+      allow update: if isValidUserProfile(request.resource.data, uid) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        ((isOwner(uid) && request.resource.data.role == resource.data.role) || isAdmin());
+      allow delete: if isAdmin();
+
+      match /reports/{reportId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) && isValidUserReport(request.resource.data, uid, reportId);
+        allow update: if isOwner(uid) &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          isValidUserReport(request.resource.data, uid, reportId);
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+
+      match /cases/{caseId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) && isValidUserCase(request.resource.data, uid, caseId);
+        allow update: if isOwner(uid) &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          isValidUserCase(request.resource.data, uid, caseId);
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) && isValidUserNotification(request.resource.data, uid, notificationId);
+        allow update: if isOwner(uid) &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          isValidUserNotification(request.resource.data, uid, notificationId);
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+
+      match /timeline/{eventId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) && isValidTimelineEvent(request.resource.data, uid, eventId);
+        allow update: if false;
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    match /publicFoundItems/{itemId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        request.resource.data.authorUid == request.auth.uid &&
+        isValidPublicFoundItem(request.resource.data, itemId);
+      allow update: if isAuthenticated() &&
+        (resource.data.authorUid == request.auth.uid || isAdmin()) &&
+        request.resource.data.authorUid == resource.data.authorUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        isValidPublicFoundItem(request.resource.data, itemId);
+      allow delete: if isAuthenticated() &&
+        (resource.data.authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

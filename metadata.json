@@ -1,0 +1,6 @@
+{
+  "name": "Sherlock: The Lost & Found Detective",
+  "description": "AI-powered Lost & Found platform with an agentic intake, matching, ownership verification, notification, and safe recovery workflow.",
+  "requestFramePermissions": ["geolocation", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

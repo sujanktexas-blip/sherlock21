@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private detective account profile for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserReport": {
+      "title": "UserReport",
+      "description": "A user's private lost or found evidence report synced to their account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "kind": { "type": "string", "enum": ["lost", "found"] },
+        "status": { "type": "string", "enum": ["open", "matched", "closed"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "location": { "type": "object" },
+        "photoUrl": { "type": "string" },
+        "photoAlt": { "type": "string" },
+        "contact": { "type": "object" },
+        "intake": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "kind", "status", "title", "description", "occurredAt", "location", "createdAt"]
+    },
+    "UserCase": {
+      "title": "UserCase",
+      "description": "A detective match dossier, verification history, and safe handover plan owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "caseNumber": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["REPORTED", "CANDIDATES_FOUND", "VERIFYING", "VERIFIED", "HANDOVER", "CLOSED", "LOCKED", "ESCALATED", "REJECTED"]
+        },
+        "lostReport": { "type": "object" },
+        "foundReport": { "type": "object" },
+        "match": { "type": "object" },
+        "verification": { "type": "object" },
+        "handover": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "caseNumber", "status", "lostReport", "foundReport", "match", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "In-app detective notification for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "caseId": { "type": "string" },
+        "recipient": { "type": "string", "enum": ["owner", "finder", "both"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "read": { "type": "boolean" },
+        "includesContact": { "type": "boolean" }
+      },
+      "required": ["id", "ownerUid", "caseId", "recipient", "title", "body", "createdAt", "read", "includesContact"]
+    },
+    "UserTimelineEvent": {
+      "title": "UserTimelineEvent",
+      "description": "Persisted Agent Activity Timeline audit entry owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "caseId": { "type": "string" },
+        "agent": { "type": "string" },
+        "action": { "type": "string" },
+        "reasoning": { "type": "string" },
+        "scoreLabel": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "tone": { "type": "string", "enum": ["neutral", "success", "warning", "danger"] },
+        "offlineFallback": { "type": "boolean" }
+      },
+      "required": ["id", "ownerUid", "caseId", "agent", "action", "reasoning", "timestamp", "tone"]
+    },
+    "PublicFoundItem": {
+      "title": "PublicFoundItem",
+      "description": "Privacy-sanitized public found item summary shared across authenticated detectives. Contains zero PII, zero finder contact details, zero hidden verification clues, and 2-decimal rounded coordinates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "matched", "closed"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "brand": { "type": "string" },
+        "color": { "type": "string" },
+        "locationName": { "type": "string" },
+        "approxLat": { "type": "number" },
+        "approxLng": { "type": "number" },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "photoUrl": { "type": "string" },
+        "photoAlt": { "type": "string" },
+        "hiddenDetailsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "status", "title", "description", "category", "locationName", "approxLat", "approxLng", "occurredAt", "hiddenDetailsCount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Private user account profile."
+    },
+    "/users/{uid}/reports/{reportId}": {
+      "schema": "UserReport",
+      "description": "Private lost/found reports filed by the user."
+    },
+    "/users/{uid}/cases/{caseId}": {
+      "schema": "UserCase",
+      "description": "Private detective match dossiers and verification logs for the user."
+    },
+    "/users/{uid}/notifications/{notificationId}": {
+      "schema": "UserNotification",
+      "description": "Private in-app notifications for the user."
+    },
+    "/users/{uid}/timeline/{eventId}": {
+      "schema": "UserTimelineEvent",
+      "description": "Private agent activity timeline entries for the user."
+    },
+    "/publicFoundItems/{itemId}": {
+      "schema": "PublicFoundItem",
+      "description": "Sanitized community found-item summaries without PII or hidden clues."
+    }
+  }
+}

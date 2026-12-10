@@ -1,0 +1,393 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #071e1b;
+  --ink-surface: #0d2b27;
+  --ink-panel: #143a35;
+  --ink-border: rgba(236, 253, 245, 0.14);
+  --amber: #fbbf24;
+  --amber-hover: #fcd34d;
+  --cyan: #38bdf8;
+  --red: #fb7185;
+  --emerald: #4ade80;
+  --paper: #ecfdf5;
+  --paper-muted: #a3cdc3;
+}
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--ink);
+    color: var(--paper);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--ink);
+    background-image:
+      radial-gradient(ellipse 80% 55% at 15% 0%, rgba(16, 185, 129, 0.22), transparent 62%),
+      radial-gradient(ellipse 70% 50% at 88% 12%, rgba(251, 191, 36, 0.12), transparent 58%),
+      radial-gradient(ellipse 75% 55% at 50% 100%, rgba(13, 148, 136, 0.2), transparent 65%);
+    background-attachment: fixed;
+    color: var(--paper);
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--amber);
+  color: var(--ink);
+  padding: 0.75rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.375rem;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+/* ============================================================================
+   NOIR CINEMA MOTION SYSTEM (compositor-only transform / opacity / filter)
+   ============================================================================ */
+
+/* Active agent cyan halo pulse + sweeping beam in PipelineStrip */
+@keyframes cyanAgentGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 22px 3px rgba(56, 189, 248, 0.38);
+  }
+}
+
+.agent-active-pulse {
+  animation: cyanAgentGlow 1.5s ease-in-out infinite;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.pipeline-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(56, 189, 248, 0.28),
+    transparent
+  );
+  animation: shimmerSweep 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+/* Amber primary button light sheen on hover */
+.btn-amber-sheen {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-amber-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.38),
+    transparent
+  );
+  transform: translateX(-160%) skewX(-20deg);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-amber-sheen:hover::after {
+  transform: translateX(340%) skewX(-20deg);
+}
+
+.btn-amber-sheen:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px -6px rgba(251, 191, 36, 0.45);
+}
+
+.btn-amber-sheen:active {
+  transform: scale(0.98);
+}
+
+/* Tactile Evidence Card hover lift & subtle edge illumination */
+.noir-card-lift {
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.noir-card-lift:hover {
+  transform: translateY(-3px);
+  border-color: rgba(251, 191, 36, 0.38);
+  box-shadow: 0 18px 38px -18px rgba(3, 15, 13, 0.78), 0 0 28px -14px rgba(20, 184, 166, 0.34);
+}
+
+/* Evidence thumbnail subtle zoom on parent hover */
+.noir-thumb-zoom {
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .noir-thumb-zoom {
+  transform: scale(1.07);
+}
+
+/* Rubber stamp verification slam */
+@keyframes verifiedStamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-18deg);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-4deg);
+  }
+  82% {
+    transform: scale(1.04) rotate(-7deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+
+.verified-stamp-animate {
+  animation: verifiedStamp 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Emerald unlock sweep when ownership verification passes */
+@keyframes unlockReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.verified-unlock-reveal {
+  animation: unlockReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Red evidence thread draw animation */
+@keyframes drawRedThread {
+  from {
+    stroke-dashoffset: 360;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.red-thread-draw {
+  stroke-dasharray: 360;
+  animation: drawRedThread 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle red thread underline sweep on hero emphasis */
+@keyframes threadUnderlineDraw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-thread-underline {
+  transform-origin: left center;
+  animation: threadUnderlineDraw 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.52s both;
+}
+
+/* Gentle floating scroll cue chevron */
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+.float-chevron {
+  animation: gentleFloat 2.1s ease-in-out infinite;
+}
+
+/* Modal backdrop & spring panel entrance */
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-backdrop-enter {
+  animation: modalBackdropIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.modal-panel-enter {
+  animation: modalPanelIn 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle horizontal shake on retry/locked verification attempt */
+@keyframes attemptShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.attempt-shake {
+  animation: attemptShake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Question row stagger slide-in inside Verification Modal */
+@keyframes questionSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.question-stagger-in {
+  opacity: 0;
+  animation: questionSlideIn 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Pipeline chevron flow pulse */
+@keyframes chevronFlow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(3px);
+  }
+}
+
+.chevron-flow-active {
+  animation: chevronFlow 0.95s ease-in-out infinite;
+}
+
+/* Interactive nav link underline slide */
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background: var(--amber);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link-underline:hover::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .red-thread-draw {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+  .question-stagger-in {
+    opacity: 1;
+  }
+  .noir-card-lift:hover,
+  .btn-amber-sheen:hover {
+    transform: none;
+  }
+}
